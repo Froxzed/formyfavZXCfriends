@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Маленький секрет для тебя</title>
+  <!-- Подключаем элегантные системные/веб-шрифты (лёгкие, без тяжёлых библиотек) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       БАЗОВЫЕ НАСТРОЙКИ И ЦВЕТОВАЯ ПАЛИТРА «ЦИФРОВАЯ РОМАНТИКА»
+       ========================================================================== */
+    :root {
+      --bg-void: #03040a;
+      --bg-deep: #070b1a;
+      --neon-purple: #b56bff;
+      --neon-blue: #58b4ff;
+      --neon-pink: #ff6ec7;
+      --neon-cyan: #4ef2e2;
+      --neon-mint: #7ef7b8;
+      --neon-error: #ff477e;
+      --text-main: #f2f5ff;
+      --text-soft: rgba(235, 240, 255, 0.72);
+      --glass-bg: rgba(12, 17, 38, 0.42);
+      --glass-border: rgba(160, 190, 255, 0.16);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      /* Глубокий кинематографичный градиент фона */
+      background-image:
+        radial-gradient(circle at 20% 25%, rgba(120, 60, 220, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(40, 180, 220, 0.14) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, #070b1c 0%, #020308 100%);
+    }
+
+    /* Полноэкранный Canvas для фона, цветов и частиц */
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Мягкая виньетка для глубины и кинематографичности */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(2, 3, 10, 0.72) 100%);
+    }
+
+    /* Общий класс для полноэкранных сцен */
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 1.4s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 1.4s ease;
+    }
+
+    .stage.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       ЭТАП 1. ЭКРАН СЕКРЕТНОГО ДОСТУПА
+       ========================================================================== */
+    .lock-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 40px 32px;
+      border-radius: 28px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 25px 70px rgba(0, 0, 0, 0.6),
+        0 0 60px rgba(138, 92, 255, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 0.4s ease, border-color 0.4s ease;
+    }
+
+    /* Тонкий неоновый блик сверху карточки */
+    .lock-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 15%;
+      right: 15%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-pink), transparent);
+      opacity: 0.7;
+    }
+
+    .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+      margin-bottom: 22px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(78, 242, 226, 0.08);
+      border: 1px solid rgba(78, 242, 226, 0.2);
+    }
+
+    .lock-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 10px var(--neon-cyan);
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.4; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    .lock-title {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 6.5vw, 36px);
+      font-weight: 500;
+      line-height: 1.15;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #ffffff 20%, #d8c8ff 60%, #9cefff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 30px rgba(181, 107, 255, 0.25);
+    }
+
+    .lock-subtitle {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--text-soft);
+      letter-spacing: 0.04em;
+      margin-bottom: 28px;
+    }
+
+    .lock-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .pass-input {
+      width: 100%;
+      padding: 15px 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(170, 195, 255, 0.22);
+      background: rgba(5, 8, 22, 0.65);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      letter-spacing: 0.35em;
+      text-align: center;
+      outline: none;
+      transition: all 0.3s ease;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .pass-input::placeholder {
+      letter-spacing: 0.14em;
+      font-size: 13px;
+      color: rgba(200, 215, 255, 0.35);
+    }
+
+    .pass-input:focus {
+      border-color: var(--neon-blue);
+      box-shadow:
+        0 0 0 3px rgba(88, 180, 255, 0.16),
+        0 0 24px rgba(88, 180, 255, 0.25),
+        inset 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .unlock-btn {
+      position: relative;
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #060913;
+      background: linear-gradient(120deg, var(--neon-cyan), var(--neon-blue), var(--neon-purple), var(--neon-pink));
+      background-size: 240% 240%;
+      animation: gradientFlow 6s ease infinite;
+      box-shadow:
+        0 10px 28px rgba(120, 120, 255, 0.3),
+        0 0 20px rgba(78, 242, 226, 0.22);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+
+    .unlock-btn:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 14px 36px rgba(181, 107, 255, 0.45),
+        0 0 28px rgba(78, 242, 226, 0.4);
+    }
+
+    .unlock-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .error-msg {
+      min-height: 20px;
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--neon-error);
+      text-shadow: 0 0 12px rgba(255, 71, 126, 0.5);
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .error-msg.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Анимация встряхивания при неверном пароле */
+    .lock-card.error {
+      border-color: rgba(255, 71, 126, 0.65);
+      box-shadow:
+        0 25px 70px rgba(0, 0, 0, 0.6),
+        0 0 45px rgba(255, 71, 126, 0.32);
+      animation: cardShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    .lock-card.error .pass-input {
+      border-color: var(--neon-error);
+      box-shadow: 0 0 20px rgba(255, 71, 126, 0.35);
+    }
+
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(9px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* ==========================================================================
+       ЭТАП 2 И 3. ПОЗДРАВЛЕНИЕ ПОВЕРХ ЦИФРОВЫХ ЦВЕТОВ
+       ========================================================================== */
+    .greeting-stage {
+      justify-content: flex-end;
+      padding-bottom: clamp(32px, 8vh, 72px);
+      pointer-events: none;
+    }
+
+    .greeting-box {
+      width: 100%;
+      max-width: 680px;
+      text-align: center;
+      padding: 16px 20px;
+      border-radius: 24px;
+      background: radial-gradient(circle at 50% 50%, rgba(4, 7, 20, 0.55) 0%, transparent 78%);
+    }
+
+    .greeting-line {
+      font-family: var(--font-serif);
+      font-size: clamp(20px, 4.4vw, 30px);
+      font-weight: 400;
+      line-height: 1.45;
+      color: #f6f8ff;
+      text-shadow:
+        0 2px 18px rgba(0, 0, 0, 0.85),
+        0 0 26px rgba(181, 107, 255, 0.35);
+      margin-bottom: 6px;
+      min-height: 1.45em;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .greeting-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .greeting-line:first-child {
+      font-size: clamp(26px, 6vw, 40px);
+      font-weight: 500;
+      background: linear-gradient(135deg, #ffffff 10%, #ffc8f0 55%, #a8f9ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(255, 110, 199, 0.3));
+      margin-bottom: 10px;
+    }
+
+    .greeting-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 0.9em;
+      background: var(--neon-cyan);
+      margin-left: 4px;
+      vertical-align: middle;
+      box-shadow: 0 0 8px var(--neon-cyan);
+      animation: blinkCursor 0.8s infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* ==========================================================================
+       ПЛАВАЮЩИЙ КОНТРОЛЛЕР МУЗЫКИ
+       ========================================================================== */
+    .audio-widget {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px 8px 10px;
+      border-radius: 999px;
+      background: rgba(10, 15, 34, 0.58);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(170, 195, 255, 0.2);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4), 0 0 20px rgba(78, 242, 226, 0.12);
+      opacity: 0;
+      transform: translateY(-12px);
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .audio-widget.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .audio-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(78, 242, 226, 0.35);
+      background: rgba(78, 242, 226, 0.1);
+      color: var(--neon-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .audio-btn:hover {
+      background: rgba(78, 242, 226, 0.22);
+      box-shadow: 0 0 14px rgba(78, 242, 226, 0.35);
+      transform: scale(1.05);
+    }
+
+    /* Мини-эквалайзер */
+    .eq-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 14px;
+      width: 14px;
+      justify-content: center;
+    }
+
+    .eq-bars span {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(to top, var(--neon-purple), var(--neon-cyan));
+      transition: height 0.2s ease;
+    }
+
+    .audio-widget.playing .eq-bars span:nth-child(1) { animation: eq 0.9s infinite ease-in-out; }
+    .audio-widget.playing .eq-bars span:nth-child(2) { animation: eq 0.7s infinite 0.15s ease-in-out; }
+    .audio-widget.playing .eq-bars span:nth-child(3) { animation: eq 1.05s infinite 0.3s ease-in-out; }
+
+    @keyframes eq {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+
+    .volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 68px;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 8px var(--neon-cyan);
+      cursor: pointer;
+    }
+
+    .volume-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: none;
+      border-radius: 50%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 8px var(--neon-cyan);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       ЭТАП 4. ВИДЕО-СЮРПРИЗ
+       ========================================================================== */
+    .video-stage {
+      background: rgba(2, 4, 12, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 20;
+    }
+
+    .video-frame {
+      position: relative;
+      width: 100%;
+      max-width: 820px;
+      border-radius: 26px;
+      padding: 4px;
+      background: linear-gradient(135deg, rgba(181, 107, 255, 0.65), rgba(78, 242, 226, 0.45), rgba(255, 110, 199, 0.6));
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.75),
+        0 0 65px rgba(181, 107, 255, 0.22);
+    }
+
+    .video-inner {
+      position: relative;
+      width: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #050712;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Адаптация под вертикальный экран (iPhone) */
+    @media (max-width: 640px) and (orientation: portrait) {
+      .video-inner {
+        aspect-ratio: 9 / 14;
+        max-height: 70vh;
+      }
+      .lock-card {
+        padding: 34px 24px;
+      }
+      .volume-slider {
+        width: 52px;
+      }
+    }
+
+    #surprise-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #050712;
+    }
+
+    /* Оверлей с кнопкой запуска или подсказкой-заглушкой */
+    .video-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 50%, rgba(12, 18, 42, 0.78), rgba(4, 6, 16, 0.92));
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    .video-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .play-circle-btn {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, rgba(181, 107, 255, 0.35), rgba(78, 242, 226, 0.35));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 36px rgba(181, 107, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    .play-circle-btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 48px rgba(78, 242, 226, 0.6);
+    }
+
+    .play-circle-btn svg {
+      margin-left: 4px;
+    }
+
+    .overlay-title {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 4.5vw, 28px);
+      color: #fff;
+    }
+
+    .overlay-hint {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-soft);
+      max-width: 340px;
+    }
+
+    .replay-btn {
+      position: fixed;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(170, 195, 255, 0.24);
+      background: rgba(10, 15, 34, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-soft);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .replay-btn.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .replay-btn:hover {
+      color: #fff;
+      border-color: var(--neon-cyan);
+    }
+
+    /* Ненавязчивый мини-отсчёт «до чуда» — по центру сверху над букетом */
+    .countdown-pill {
+      position: fixed;
+      top: max(28px, env(safe-area-inset-top));
+      left: 50%;
+      z-index: 30;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(8, 12, 28, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(78, 242, 226, 0.28);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(78, 242, 226, 0.14);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -10px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .countdown-pill.visible {
+      opacity: 0.94;
+      transform: translate(-50%, 0);
+    }
+
+    .countdown-pill .cd-num {
+      color: var(--neon-cyan);
+      min-width: 18px;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(78, 242, 226, 0.5);
+    }
+
+    /* Тёмный переход «цифровая романтика» между букетом и видео */
+    .transition-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(30, 14, 58, 0.45) 0%, rgba(2, 3, 10, 0.97) 70%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.1s ease;
+    }
+
+    .transition-veil.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .veil-line {
+      width: 140px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-pink), transparent);
+      box-shadow: 0 0 16px rgba(78, 242, 226, 0.6);
+      animation: veilPulse 1.8s infinite ease-in-out;
+    }
+
+    .veil-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      text-shadow: 0 0 14px rgba(181, 107, 255, 0.45);
+    }
+
+    @keyframes veilPulse {
+      0%, 100% { transform: scaleX(0.6); opacity: 0.4; }
+      50% { transform: scaleX(1.25); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Полноэкранный Canvas для падающего кода, цветов и частиц -->
+  <canvas id="scene-canvas"></canvas>
+  <div class="vignette"></div>
+
+  <!-- Скрытый аудиоэлемент (подключается через CONFIG.AUDIO_URL) -->
+  <audio id="bg-audio" loop preload="auto"></audio>
+
+  <!-- Маленький отсчёт до чуда (видео) -->
+  <div class="countdown-pill" id="countdown-pill" aria-live="polite">
+    <span>до чуда</span>
+    <span class="cd-num" id="countdown-num">15</span>
+    <span>с</span>
+  </div>
+
+  <!-- Тёмный цифровой переход к видео -->
+  <div class="transition-veil" id="transition-veil" aria-hidden="true">
+    <div class="veil-line"></div>
+    <div class="veil-text">чудо загружается...</div>
+  </div>
+
+  <!-- Плавающий контроллер музыки -->
+  <div class="audio-widget" id="audio-widget" aria-label="Управление музыкой">
+    <button class="audio-btn" id="audio-toggle" title="Пауза / Воспроизведение">
+      <div class="eq-bars">
+        <span></span><span></span><span></span>
+      </div>
+    </button>
+    <input class="volume-slider" id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.65" aria-label="Громкость">
+  </div>
+
+  <!-- Кнопка повтора цветов (появляется после перехода к видео) -->
+  <button class="replay-btn" id="replay-btn">
+    <span>↻</span> Replay flowers
+  </button>
+
+  <!-- ЭТАП 1: Экран секретного доступа -->
+  <section class="stage" id="lock-stage">
+    <div class="lock-card" id="lock-card">
+      <div class="lock-badge">
+        <span class="dot"></span>
+        <span>Секретное послание</span>
+      </div>
+      <h1 class="lock-title">Маленький секрет для тебя</h1>
+      <p class="lock-subtitle">Введи секретный код</p>
+      <p class="lock-subtitle" style="margin-top: -20px; margin-bottom: 24px; font-family: var(--font-mono); font-size: 12px; color: var(--neon-cyan); opacity: 0.85;">Подсказка: qwe и ___</p>
+      <form class="lock-form" id="lock-form" autocomplete="off">
+        <div class="input-wrap">
+          <input
+            type="password"
+            inputmode="text"
+            id="pass-input"
+            class="pass-input"
+            placeholder="••••"
+            aria-label="Секретный код"
+          >
+        </div>
+        <button type="submit" class="unlock-btn" id="unlock-btn">Открыть</button>
+      </form>
+      <div class="error-msg" id="error-msg">Доступ запрещён - попробуй ещё раз</div>
+    </div>
+  </section>
+
+  <!-- ЭТАП 2 и 3: Текст поздравления поверх расцветающих цифровых цветов -->
+  <section class="stage greeting-stage hidden" id="greeting-stage">
+    <div class="greeting-box" id="greeting-box"></div>
+  </section>
+
+  <!-- ЭТАП 4: Видео-сюрприз -->
+  <section class="stage video-stage hidden" id="video-stage">
+    <div class="video-frame">
+      <div class="video-inner">
+        <video id="surprise-video" playsinline webkit-playsinline controls preload="metadata"></video>
+        <div class="video-overlay" id="video-overlay">
+          <button class="play-circle-btn" id="video-play-btn" aria-label="Запустить видео">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </button>
+          <div class="overlay-title" id="overlay-title">Видео-сюрприз для тебя</div>
+          <div class="overlay-hint" id="overlay-hint">
+            Нажми на кнопку, чтобы включить видео
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    /* ==========================================================================
+       ГЛАВНЫЕ НАСТРОЙКИ — МЕНЯЙТЕ ВСЁ ЗДЕСЬ
+       ========================================================================== */
+    const CONFIG = {
+      // Секретный пароль для входа на сайт
+      SECRET_CODE: 'zxc',
+
+      // Путь к аудиофайлу (например: 'music.mp3'). Оставьте пустым '', если пока без музыки
+      AUDIO_URL: 'ZXCMusic.mp3',
+
+      // Путь к видеофайлу (например: 'video.mp4'). Оставьте пустым '', если пока без видео
+      VIDEO_URL: 'ZXCVideo.mp4',
+
+      // Текст поздравления (каждая строка появляется постепенно, с эффектом печати)
+      GREETING_LINES: [
+        'С днём рождения ✨',
+        'Ты - как самый красивый алгоритм во вселенной:',
+        'редкий, светлый и невероятно тёплый.',
+        'Пусть этот год будет наполнен мечтами,',
+        'которые сбываются легко и красиво.'
+      ],
+
+      // Летающие вокруг 3D-букета фразы и маленькие надписи
+      FLOATING_PHRASES: [
+        'zxc', 'qwe', 'zxc?', 'qwe?',
+        'for you', 'forever', '0x1402',
+        'my star', 'dreaming', 'always',
+        'special', 'pure magic', '♡', 'zxc', 'qwe?'
+      ],
+
+      // Задержка перед переходом от 3D-букета к видео-сюрпризу (в миллисекундах)
+      VIDEO_TRANSITION_DELAY: 15000
+    };
+
+    /* ==========================================================================
+       ИНИЦИАЛИЗАЦИЯ ЭЛЕМЕНТОВ
+       ========================================================================== */
+    const canvas = document.getElementById('scene-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const lockStage = document.getElementById('lock-stage');
+    const lockCard = document.getElementById('lock-card');
+    const lockForm = document.getElementById('lock-form');
+    const passInput = document.getElementById('pass-input');
+    const errorMsg = document.getElementById('error-msg');
+
+    const greetingStage = document.getElementById('greeting-stage');
+    const greetingBox = document.getElementById('greeting-box');
+
+    const videoStage = document.getElementById('video-stage');
+    const surpriseVideo = document.getElementById('surprise-video');
+    const videoOverlay = document.getElementById('video-overlay');
+    const videoPlayBtn = document.getElementById('video-play-btn');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayHint = document.getElementById('overlay-hint');
+
+    const audioEl = document.getElementById('bg-audio');
+    const audioWidget = document.getElementById('audio-widget');
+    const audioToggle = document.getElementById('audio-toggle');
+    const volumeSlider = document.getElementById('volume-slider');
+    const replayBtn = document.getElementById('replay-btn');
+    const countdownPill = document.getElementById('countdown-pill');
+    const countdownNum = document.getElementById('countdown-num');
+    const transitionVeil = document.getElementById('transition-veil');
+
+    // Состояние сцены: 'lock' | 'flowers' | 'dissolve' | 'video'
+    let sceneState = 'lock';
+    let sceneTime = 0;
+    let bloomProgress = 0;      // 0..1 распускание цветов
+    let dissolveProgress = 0;   // 0..1 растворение цветов в частицах
+    let transitionTimer = null;
+    let veilTimer = null;
+    let hideVeilTimer = null;
+    let countdownInterval = null;
+    let greetingTimers = [];
+    let isDesktopPointer = window.matchMedia('(pointer: fine)').matches;
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Параметры 3D-вращения и интерактивности (мышь / свайп)
+    let rotY = 0;
+    let targetRotX = 0.22;
+    let rotX = 0.22;
+    let userDragX = 0;
+    let isDragging = false;
+    let lastPointerX = 0;
+
+    const PALETTE = ['#b56bff', '#58b4ff', '#ff6ec7', '#4ef2e2', '#7ef7b8'];
+    const CODE_GLYPHS = ['0', '1', '01', '10', '{}', '</>', '*', '+', '~', '.'];
+
+    /* ==========================================================================
+       АДАПТИВНЫЙ РАЗМЕР CANVAS
+       ========================================================================== */
+    function resizeCanvas() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildBouquet3D();
+      buildFloatingPhrases();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Интерактивный поворот 3D-букета мышью или свайпом
+    window.addEventListener('pointerdown', (e) => {
+      if (sceneState !== 'flowers') return;
+      isDragging = true;
+      lastPointerX = e.clientX;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (isDragging && sceneState === 'flowers') {
+        const dx = e.clientX - lastPointerX;
+        userDragX += dx * 0.008;
+        lastPointerX = e.clientX;
+      }
+    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+    window.addEventListener('pointercancel', () => { isDragging = false; });
+
+    /* ==========================================================================
+       ФОНОВЫЕ ЧАСТИЦЫ И СЛЕД КУРСОРА
+       ========================================================================== */
+    let matrixParticles = [];
+    let bokehParticles = [];
+    let cursorTrail = [];
+
+    function initAmbient() {
+      matrixParticles = [];
+      bokehParticles = [];
+      const mCount = Math.min(70, Math.floor(width / 18));
+      for (let i = 0; i < mCount; i++) {
+        matrixParticles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          speed: 0.25 + Math.random() * 0.65,
+          drift: (Math.random() - 0.5) * 0.2,
+          size: 9 + Math.floor(Math.random() * 5),
+          alpha: 0.08 + Math.random() * 0.22,
+          glyph: CODE_GLYPHS[Math.floor(Math.random() * CODE_GLYPHS.length)],
+          color: PALETTE[Math.floor(Math.random() * PALETTE.length)]
+        });
+      }
+
+      const bCount = Math.min(45, Math.floor(width / 26));
+      for (let i = 0; i < bCount; i++) {
+        bokehParticles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: -0.15 - Math.random() * 0.35,
+          r: 1.5 + Math.random() * 3.5,
+          color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    // Деликатный след курсора только для ПК
+    if (isDesktopPointer) {
+      window.addEventListener('mousemove', (e) => {
+        cursorTrail.push({
+          x: e.clientX,
+          y: e.clientY,
+          life: 1,
+          color: PALETTE[Math.floor(Math.random() * PALETTE.length)]
+        });
+        if (cursorTrail.length > 26) cursorTrail.shift();
+      });
+    }
+
+    /* ==========================================================================
+       ГЕНЕРАЦИЯ ОБЪЁМНОГО 3D-БУКЕТА (7 БУТОНОВ, СТЕБЛИ, ОБЁРТКА, ЛЕНТА)
+       ========================================================================== */
+    let bouquetPoints = [];
+    let floatingOrbits = [];
+
+    function add3DFlower(targetArr, opts) {
+      const { cx, cy, cz, radius, petals, layers, baseColor, accentColor, tiltX, tiltZ } = opts;
+      const cosTX = Math.cos(tiltX), sinTX = Math.sin(tiltX);
+      const cosTZ = Math.cos(tiltZ), sinTZ = Math.sin(tiltZ);
+
+      function transformLocal(lx, ly, lz) {
+        const x1 = lx * cosTZ - ly * sinTZ;
+        const y1 = lx * sinTZ + ly * cosTZ;
+        const y2 = y1 * cosTX - lz * sinTX;
+        const z2 = y1 * sinTX + lz * cosTX;
+        return { x: cx + x1, y: cy + y2, z: cz + z2 };
+      }
+
+      for (let l = 1; l <= layers; l++) {
+        const layerRatio = l / layers;
+        const rMax = radius * (0.42 + 0.58 * layerRatio);
+        const phase = l * 0.55;
+        const count = Math.floor(42 + l * 26);
+
+        for (let i = 0; i < count; i++) {
+          const theta = (i / count) * Math.PI * 2;
+          const wave = Math.abs(Math.cos(petals * theta + phase));
+          const r = rMax * (0.26 + 0.74 * Math.pow(wave, 0.72));
+
+          const lx = r * Math.cos(theta);
+          const lz = r * Math.sin(theta);
+          const cupLift = -Math.pow(r / radius, 1.35) * radius * (0.45 - 0.12 * layerRatio);
+          const ly = cupLift + (l - layers * 0.5) * 4;
+
+          const p = transformLocal(lx, ly, lz);
+          targetArr.push({
+            x: p.x, y: p.y, z: p.z,
+            glyph: CODE_GLYPHS[(i + l * 2) % CODE_GLYPHS.length],
+            color: (i + l) % 3 === 0 ? accentColor : (l % 2 === 0 ? baseColor : PALETTE[(i + l) % PALETTE.length]),
+            size: 11 + Math.round(layerRatio * 5),
+            layer: layerRatio,
+            vx: (Math.random() - 0.5) * 260,
+            vy: (Math.random() - 0.5) * 240 - 60,
+            vz: (Math.random() - 0.5) * 260
+          });
+        }
+      }
+
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2;
+        const r = radius * (0.05 + Math.random() * 0.16);
+        const p = transformLocal(Math.cos(a) * r, -radius * 0.12, Math.sin(a) * r);
+        targetArr.push({
+          x: p.x, y: p.y, z: p.z,
+          glyph: i % 2 === 0 ? '*' : '•',
+          color: '#fff6be',
+          size: 14,
+          layer: 1.05,
+          vx: (Math.random() - 0.5) * 220,
+          vy: (Math.random() - 0.5) * 200 - 80,
+          vz: (Math.random() - 0.5) * 220
+        });
+      }
+
+      const tieY = radius * 2.7;
+      const steps = 28;
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps;
+        const sx = cx * (1 - t) + Math.sin(t * Math.PI) * (cx * 0.14);
+        const sz = cz * (1 - t) + Math.sin(t * Math.PI) * (cz * 0.14);
+        const sy = cy + t * (tieY - cy) + radius * 0.15;
+        targetArr.push({
+          x: sx, y: sy, z: sz,
+          glyph: i % 4 === 0 ? '~' : (i % 2 === 0 ? '|' : '.'),
+          color: i % 3 === 0 ? '#4ef2e2' : '#7ef7b8',
+          size: 9,
+          layer: 0.15,
+          vx: (Math.random() - 0.5) * 180,
+          vy: (Math.random() - 0.5) * 180,
+          vz: (Math.random() - 0.5) * 180
+        });
+      }
+    }
+
+    function buildBouquet3D() {
+      bouquetPoints = [];
+      const unit = Math.min(width, height);
+      const R = Math.max(66, Math.min(115, unit * 0.135));
+
+      const specs = [
+        { cx: 0, cy: -R * 1.32, cz: 0, radius: R * 1.25, petals: 5, layers: 4, baseColor: '#ff6ec7', accentColor: '#b56bff', tiltX: 0.05, tiltZ: 0 },
+        { cx: -R * 1.25, cy: -R * 0.9, cz: R * 0.45, radius: R * 1.02, petals: 4, layers: 3, baseColor: '#58b4ff', accentColor: '#4ef2e2', tiltX: 0.25, tiltZ: -0.35 },
+        { cx: R * 1.22, cy: -R * 0.95, cz: R * 0.35, radius: R * 1.05, petals: 5, layers: 3, baseColor: '#b56bff', accentColor: '#ff6ec7', tiltX: 0.22, tiltZ: 0.35 },
+        { cx: -R * 0.85, cy: -R * 0.85, cz: -R * 1.05, radius: R * 0.98, petals: 3, layers: 3, baseColor: '#4ef2e2', accentColor: '#7ef7b8', tiltX: -0.28, tiltZ: -0.22 },
+        { cx: R * 0.88, cy: -R * 0.88, cz: -R * 0.98, radius: R * 1.0, petals: 4, layers: 3, baseColor: '#ff6ec7', accentColor: '#58b4ff', tiltX: -0.26, tiltZ: 0.24 },
+        { cx: 0, cy: -R * 0.55, cz: R * 1.28, radius: R * 0.96, petals: 5, layers: 3, baseColor: '#b56bff', accentColor: '#4ef2e2', tiltX: 0.42, tiltZ: 0 },
+        { cx: 0, cy: -R * 0.6, cz: -R * 1.32, radius: R * 0.94, petals: 3, layers: 3, baseColor: '#7ef7b8', accentColor: '#58b4ff', tiltX: -0.4, tiltZ: 0 }
+      ];
+
+      specs.forEach((s) => add3DFlower(bouquetPoints, s));
+
+      const wrapTopY = -R * 0.35;
+      const wrapBottomY = R * 2.55;
+      const wrapRibs = 12;
+      for (let rIdx = 0; rIdx < wrapRibs; rIdx++) {
+        const ang = (rIdx / wrapRibs) * Math.PI * 2;
+        for (let s = 0; s <= 14; s++) {
+          const t = s / 14;
+          const rad = R * (1.85 * (1 - t) + 0.36 * t);
+          const wy = wrapTopY + (wrapBottomY - wrapTopY) * t;
+          bouquetPoints.push({
+            x: Math.cos(ang) * rad,
+            y: wy,
+            z: Math.sin(ang) * rad,
+            glyph: s % 3 === 0 ? '+' : '·',
+            color: rIdx % 2 === 0 ? 'rgba(181, 107, 255, 0.75)' : 'rgba(78, 242, 226, 0.7)',
+            size: 8,
+            layer: 0.3,
+            vx: Math.cos(ang) * 190,
+            vy: (Math.random() - 0.5) * 140,
+            vz: Math.sin(ang) * 190
+          });
+        }
+      }
+
+      const ribbonY = R * 1.75;
+      for (let i = 0; i < 42; i++) {
+        const a = (i / 42) * Math.PI * 2;
+        const rad = R * 0.55;
+        bouquetPoints.push({
+          x: Math.cos(a) * rad,
+          y: ribbonY + Math.sin(a * 2) * 3,
+          z: Math.sin(a) * rad,
+          glyph: i % 2 === 0 ? '=' : '*',
+          color: '#ff6ec7',
+          size: 10,
+          layer: 0.85,
+          vx: Math.cos(a) * 170,
+          vy: 40 + (Math.random() - 0.5) * 120,
+          vz: Math.sin(a) * 170
+        });
+      }
+    }
+
+    /* ==========================================================================
+       ЛЕТАЮЩИЕ ВОКРУГ 3D-ФРАЗЫ И НАДПИСИ
+       ========================================================================== */
+    function buildFloatingPhrases() {
+      const phrases = CONFIG.FLOATING_PHRASES || ['zxc', 'qwe', 'zxc?', 'qwe?', 'for you'];
+      const baseOrbit = Math.min(width, height) * 0.32;
+
+      floatingOrbits = phrases.map((text, i) => ({
+        text,
+        radius: baseOrbit * (0.72 + (i % 4) * 0.2),
+        angle: (i / phrases.length) * Math.PI * 2,
+        speed: (i % 2 === 0 ? 1 : -1) * (0.14 + (i % 5) * 0.045),
+        yOffset: (Math.sin(i * 1.9) * Math.min(height * 0.26, 175)),
+        bobSpeed: 0.7 + (i % 3) * 0.3,
+        bobPhase: i * 1.3,
+        color: PALETTE[i % PALETTE.length],
+        baseSize: (text.length <= 4 ? 12 : 14),
+        vx: (Math.random() - 0.5) * 240,
+        vy: (Math.random() - 0.5) * 200 - 40,
+        vz: (Math.random() - 0.5) * 240
+      }));
+    }
+
+    function project3D(x, y, z, angleY, angleX, fov, cx, cy) {
+      const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+
+      const cosX = Math.cos(angleX), sinX = Math.sin(angleX);
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const perspective = fov / (fov + z2 + 340);
+      return {
+        sx: cx + x1 * perspective,
+        sy: cy + y2 * perspective,
+        scale: perspective,
+        z: z2
+      };
+    }
+
+    /* ==========================================================================
+       ГЛАВНЫЙ ЦИКЛ ОТРИСОВКИ
+       ========================================================================== */
+    let lastTime = performance.now();
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      sceneTime += dt;
+
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < matrixParticles.length; i++) {
+        const p = matrixParticles[i];
+        p.y += p.speed;
+        p.x += p.drift;
+        if (p.y > height + 20) {
+          p.y = -20;
+          p.x = Math.random() * width;
+        }
+        if (p.x < -20) p.x = width + 20;
+        if (p.x > width + 20) p.x = -20;
+
+        ctx.font = `${p.size}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = p.alpha * (sceneState === 'video' ? 0.45 : 1);
+        ctx.fillText(p.glyph, p.x, p.y);
+      }
+
+      for (let i = 0; i < bokehParticles.length; i++) {
+        const b = bokehParticles[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        if (b.y < -15) {
+          b.y = height + 15;
+          b.x = Math.random() * width;
+        }
+        const pulse = 0.45 + 0.55 * Math.sin(sceneTime * 1.4 + b.phase);
+        ctx.globalAlpha = 0.14 * pulse;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r * (0.9 + 0.2 * pulse), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (sceneState === 'flowers') {
+        bloomProgress = Math.min(1, bloomProgress + dt * 0.45);
+        dissolveProgress = Math.max(0, dissolveProgress - dt * 1.4);
+      } else if (sceneState === 'dissolve') {
+        dissolveProgress = Math.min(1, dissolveProgress + dt * 0.55);
+      }
+
+      if ((sceneState === 'flowers' || sceneState === 'dissolve') && dissolveProgress < 1) {
+        const easeBloom = 1 - Math.pow(1 - bloomProgress, 3);
+        const easeDissolve = dissolveProgress * dissolveProgress;
+
+        rotY += dt * 0.42;
+        const currentRotY = rotY + userDragX;
+        rotX += (targetRotX + Math.sin(sceneTime * 0.6) * 0.08 - rotX) * dt * 2.5;
+
+        const fov = Math.min(width, height) * 1.05;
+        const cx = width * 0.5;
+        const cy = height * 0.44 + Math.sin(sceneTime * 0.9) * 8;
+
+        const drawList = [];
+
+        for (let i = 0; i < bouquetPoints.length; i++) {
+          const pt = bouquetPoints[i];
+          const appear = Math.max(0, Math.min(1, (easeBloom * 1.35) - pt.layer * 0.3));
+          if (appear <= 0.01) continue;
+
+          const px = pt.x * appear + pt.vx * easeDissolve;
+          const py = pt.y * appear + pt.vy * easeDissolve - easeDissolve * 30;
+          const pz = pt.z * appear + pt.vz * easeDissolve;
+
+          const proj = project3D(px, py, pz, currentRotY, rotX, fov, cx, cy);
+          if (proj.scale <= 0.05) continue;
+
+          drawList.push({
+            type: 'glyph',
+            sx: proj.sx,
+            sy: proj.sy,
+            z: proj.z,
+            scale: proj.scale,
+            size: pt.size * proj.scale,
+            text: pt.glyph,
+            color: pt.color,
+            alpha: appear * (1 - easeDissolve) * Math.min(1, Math.max(0.22, proj.scale * 1.15))
+          });
+        }
+
+        for (let i = 0; i < floatingOrbits.length; i++) {
+          const fo = floatingOrbits[i];
+          const a = fo.angle + sceneTime * fo.speed + userDragX * 0.35;
+          const fx = Math.cos(a) * fo.radius + fo.vx * easeDissolve;
+          const fz = Math.sin(a) * fo.radius + fo.vz * easeDissolve;
+          const fy = fo.yOffset + Math.sin(sceneTime * fo.bobSpeed + fo.bobPhase) * 18 + fo.vy * easeDissolve;
+
+          const proj = project3D(fx, fy, fz, 0, rotX * 0.3, fov, cx, cy);
+          if (proj.scale <= 0.08) continue;
+
+          drawList.push({
+            type: 'phrase',
+            sx: proj.sx,
+            sy: proj.sy,
+            z: proj.z,
+            scale: proj.scale,
+            size: Math.max(9, fo.baseSize * proj.scale * 1.25),
+            text: fo.text,
+            color: fo.color,
+            alpha: easeBloom * (1 - easeDissolve) * Math.min(0.92, Math.max(0.18, proj.scale * 0.95))
+          });
+        }
+
+        drawList.sort((a, b) => b.z - a.z);
+
+        for (let i = 0; i < drawList.length; i++) {
+          const item = drawList[i];
+          ctx.globalAlpha = item.alpha;
+          ctx.fillStyle = item.color;
+          if (item.type === 'phrase') {
+            ctx.font = `400 ${item.size.toFixed(1)}px "JetBrains Mono", monospace`;
+            ctx.shadowColor = item.color;
+            ctx.shadowBlur = 12;
+          } else {
+            ctx.font = `${item.size.toFixed(1)}px "JetBrains Mono", monospace`;
+            ctx.shadowColor = item.color;
+            ctx.shadowBlur = item.scale > 0.78 ? 8 : 3;
+          }
+          ctx.fillText(item.text, item.sx, item.sy);
+        }
+        ctx.shadowBlur = 0;
+      }
+
+      if (isDesktopPointer && cursorTrail.length > 0) {
+        for (let i = cursorTrail.length - 1; i >= 0; i--) {
+          const t = cursorTrail[i];
+          t.life -= dt * 2.2;
+          if (t.life <= 0) {
+            cursorTrail.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = t.life * 0.45;
+          ctx.fillStyle = t.color;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 4 * t.life + 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animate);
+    }
+
+    /* ==========================================================================
+       УПРАВЛЕНИЕ МУЗЫКОЙ
+       ========================================================================== */
+    function setupAudio() {
+      audioEl.volume = parseFloat(volumeSlider.value);
+      if (CONFIG.AUDIO_URL && CONFIG.AUDIO_URL.trim() !== '') {
+        audioEl.src = CONFIG.AUDIO_URL.trim();
+      }
+    }
+
+    function playAudioSafely() {
+      if (!CONFIG.AUDIO_URL || CONFIG.AUDIO_URL.trim() === '') return;
+      audioEl.play().then(() => {
+        audioWidget.classList.add('playing');
+      }).catch(() => {
+        audioWidget.classList.remove('playing');
+      });
+    }
+
+    audioToggle.addEventListener('click', () => {
+      if (!CONFIG.AUDIO_URL || CONFIG.AUDIO_URL.trim() === '') return;
+      if (audioEl.paused) {
+        playAudioSafely();
+      } else {
+        audioEl.pause();
+        audioWidget.classList.remove('playing');
+      }
+    });
+
+    volumeSlider.addEventListener('input', (e) => {
+      audioEl.volume = parseFloat(e.target.value);
+    });
+
+    /* ==========================================================================
+       ТЕКСТ ПОЗДРАВЛЕНИЯ С ЭФФЕКТОМ ПЕЧАТИ
+       ========================================================================== */
+    function clearGreeting() {
+      greetingTimers.forEach((id) => clearTimeout(id));
+      greetingTimers = [];
+      greetingBox.innerHTML = '';
+    }
+
+    function startGreetingSequence() {
+      clearGreeting();
+      const lineEls = CONFIG.GREETING_LINES.map(() => {
+        const div = document.createElement('div');
+        div.className = 'greeting-line';
+        greetingBox.appendChild(div);
+        return div;
+      });
+
+      let currentDelay = 500;
+      CONFIG.GREETING_LINES.forEach((text, idx) => {
+        const startTimer = setTimeout(() => {
+          const el = lineEls[idx];
+          el.classList.add('visible');
+          let charIdx = 0;
+          const cursor = document.createElement('span');
+          cursor.className = 'greeting-cursor';
+
+          function typeNext() {
+            if (charIdx <= text.length) {
+              el.textContent = text.slice(0, charIdx);
+              if (idx === CONFIG.GREETING_LINES.length - 1 || charIdx < text.length) {
+                el.appendChild(cursor);
+              }
+              charIdx++;
+              const t = setTimeout(typeNext, idx === 0 ? 48 : 30);
+              greetingTimers.push(t);
+            } else {
+              cursor.remove();
+            }
+          }
+          typeNext();
+        }, currentDelay);
+
+        greetingTimers.push(startTimer);
+        currentDelay += text.length * 36 + 520;
+      });
+    }
+
+    /* ==========================================================================
+       ВИДЕО-СЮРПРИЗ (ЭТАП 4)
+       ========================================================================== */
+    function setupVideo() {
+      if (CONFIG.VIDEO_URL && CONFIG.VIDEO_URL.trim() !== '') {
+        surpriseVideo.src = CONFIG.VIDEO_URL.trim();
+        overlayTitle.textContent = 'Видео-сюрприз для тебя';
+        overlayHint.innerHTML = 'Нажми на кнопку, чтобы включить видео';
+      } else {
+        overlayTitle.textContent = 'Место для твоего видео';
+        overlayHint.innerHTML = 'Укажи путь к файлу в <code>CONFIG.VIDEO_URL</code> (например, <code>video.mp4</code>)';
+      }
+    }
+
+    function showVideoStage() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      if (veilTimer) clearTimeout(veilTimer);
+      if (hideVeilTimer) clearTimeout(hideVeilTimer);
+
+      countdownPill.classList.remove('visible');
+      sceneState = 'dissolve';
+      greetingStage.classList.add('hidden');
+
+      transitionVeil.classList.add('active');
+
+      veilTimer = setTimeout(() => {
+        sceneState = 'video';
+        videoStage.classList.remove('hidden');
+        replayBtn.classList.add('visible');
+
+        if (CONFIG.VIDEO_URL && CONFIG.VIDEO_URL.trim() !== '') {
+          surpriseVideo.play().then(() => {
+            videoOverlay.classList.add('hidden');
+            if (!audioEl.paused) {
+              audioEl.pause();
+              audioWidget.classList.remove('playing');
+            }
+          }).catch(() => {
+            videoOverlay.classList.remove('hidden');
+          });
+        } else {
+          videoOverlay.classList.remove('hidden');
+        }
+      }, 1400);
+
+      hideVeilTimer = setTimeout(() => {
+        transitionVeil.classList.remove('active');
+      }, 2400);
+    }
+
+    videoPlayBtn.addEventListener('click', () => {
+      if (!CONFIG.VIDEO_URL || CONFIG.VIDEO_URL.trim() === '') return;
+      surpriseVideo.play().then(() => {
+        videoOverlay.classList.add('hidden');
+        if (!audioEl.paused) {
+          audioEl.pause();
+          audioWidget.classList.remove('playing');
+        }
+      }).catch(() => {});
+    });
+
+    /* ==========================================================================
+       ПЕРЕХОД МЕЖДУ СЦЕНАМИ
+       ========================================================================== */
+    function launchFlowersStage() {
+      if (transitionTimer) clearTimeout(transitionTimer);
+      if (veilTimer) clearTimeout(veilTimer);
+      if (hideVeilTimer) clearTimeout(hideVeilTimer);
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      transitionVeil.classList.remove('active');
+      surpriseVideo.pause();
+      videoStage.classList.add('hidden');
+      replayBtn.classList.remove('visible');
+
+      sceneState = 'flowers';
+      bloomProgress = 0;
+      dissolveProgress = 0;
+
+      greetingStage.classList.remove('hidden');
+      audioWidget.classList.add('visible');
+      startGreetingSequence();
+
+      let remaining = Math.ceil(CONFIG.VIDEO_TRANSITION_DELAY / 1000);
+      countdownNum.textContent = remaining;
+      countdownPill.classList.add('visible');
+      countdownInterval = setInterval(() => {
+        remaining--;
+        if (remaining > 0) {
+          countdownNum.textContent = remaining;
+        } else {
+          countdownNum.textContent = '0';
+          clearInterval(countdownInterval);
+          countdownInterval = null;
+          countdownPill.classList.remove('visible');
+        }
+      }, 1000);
+
+      transitionTimer = setTimeout(showVideoStage, CONFIG.VIDEO_TRANSITION_DELAY);
+    }
+
+    lockForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = passInput.value.trim();
+
+      if (entered === String(CONFIG.SECRET_CODE)) {
+        errorMsg.classList.remove('visible');
+        lockCard.classList.remove('error');
+        lockStage.classList.add('hidden');
+        passInput.blur();
+        playAudioSafely();
+        launchFlowersStage();
+      } else {
+        lockCard.classList.remove('error');
+        void lockCard.offsetWidth;
+        lockCard.classList.add('error');
+        errorMsg.classList.add('visible');
+        passInput.value = '';
+        passInput.focus();
+      }
+    });
+
+    passInput.addEventListener('input', () => {
+      if (lockCard.classList.contains('error')) {
+        lockCard.classList.remove('error');
+        errorMsg.classList.remove('visible');
+      }
+    });
+
+    replayBtn.addEventListener('click', () => {
+      playAudioSafely();
+      launchFlowersStage();
+    });
+
+    /* ==========================================================================
+       ЗАПУСК ПРИЛОЖЕНИЯ
+       ========================================================================== */
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      initAmbient();
+      setupAudio();
+      setupVideo();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
